@@ -1,67 +1,113 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+type ListeningState = "idle" | "starting" | "listening" | "error";
 
 export default function Home() {
+  const [status, setStatus] = useState<ListeningState>("idle");
+  const [error, setError] = useState("");
+  const screenRef = useRef<HTMLElement>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
+  const requestRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      requestRef.current += 1;
+      cleanupRef.current?.();
+    };
+  }, []);
+
+  async function startListening() {
+    const request = ++requestRef.current;
+    setStatus("starting");
+    setError("");
+    let stream: MediaStream | undefined;
+    let context: AudioContext | undefined;
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (request !== requestRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      context = new AudioContext();
+      const source = context.createMediaStreamSource(stream);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.8;
+      source.connect(analyser);
+
+      const samples = new Float32Array(analyser.fftSize);
+      let frame = 0;
+      let level = 0;
+
+      const update = () => {
+        analyser.getFloatTimeDomainData(samples);
+        let sum = 0;
+        for (const sample of samples) sum += sample * sample;
+        const target = Math.min(1, Math.sqrt(sum / samples.length) * 7);
+        level += (target - level) * (target > level ? 0.18 : 0.045);
+        screenRef.current?.style.setProperty("--voice-level", level.toFixed(3));
+        frame = requestAnimationFrame(update);
+      };
+
+      cleanupRef.current = () => {
+        cancelAnimationFrame(frame);
+        source.disconnect();
+        stream?.getTracks().forEach((track) => track.stop());
+        void context?.close();
+        screenRef.current?.style.setProperty("--voice-level", "0");
+      };
+      update();
+      setStatus("listening");
+    } catch {
+      stream?.getTracks().forEach((track) => track.stop());
+      if (context) void context.close();
+      if (request !== requestRef.current) return;
+      setError(
+        "Microphone unavailable. Check your browser permissions and try again.",
+      );
+      setStatus("error");
+    }
+  }
+
+  function stopListening() {
+    requestRef.current += 1;
+    cleanupRef.current?.();
+    cleanupRef.current = null;
+    setStatus("idle");
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="app-shell">
+      <main
+        ref={screenRef}
+        className="voice-screen"
+        data-listening={status === "listening"}
+      >
+        <div className="glow glow-blue" aria-hidden="true" />
+        <div className="glow glow-warm" aria-hidden="true" />
+        <div className="voice-controls">
+          {error && (
+            <p className="voice-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button
+            className="voice-button"
+            type="button"
+            disabled={status === "starting"}
+            onClick={status === "listening" ? stopListening : startListening}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <span className="voice-indicator" aria-hidden="true" />
+            {status === "starting"
+              ? "Connecting"
+              : status === "listening"
+                ? "Stop listening"
+                : "Start listening"}
+          </button>
         </div>
       </main>
     </div>
