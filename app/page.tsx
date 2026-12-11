@@ -18,6 +18,12 @@ const designs = [
   },
   { id: "ripple-dark", label: "Ripple dark", theme: "dark", visual: "ripple" },
   { id: "aurora", label: "Aurora", theme: "dark", visual: "aurora" },
+  {
+    id: "aurora-light",
+    label: "Aurora light",
+    theme: "light",
+    visual: "aurora",
+  },
 ] as const;
 
 const visuals = [
@@ -80,10 +86,10 @@ export default function Home() {
         const design = screenRef.current?.dataset.design;
         const smoothing =
           target > level
-            ? design === "aurora"
+            ? design === "aurora" || design === "aurora-light"
               ? 0.22
               : 0.18
-            : design === "aurora"
+            : design === "aurora" || design === "aurora-light"
               ? 0.065
               : 0.045;
         level += (target - level) * smoothing;
@@ -132,7 +138,9 @@ export default function Home() {
 
   const selectedDesign = designs.find((design) => design.id === activeDesign)!;
   const lightRipple =
-    activeDesign === "ripple" || activeDesign === "ripple-simple";
+    activeDesign === "ripple" ||
+    activeDesign === "ripple-simple" ||
+    activeDesign === "aurora-light";
   const darkRipple = activeDesign === "ripple-dark";
   const listening = status === "listening";
 
@@ -160,7 +168,7 @@ export default function Home() {
             className="pointer-events-none absolute inset-0"
             aria-hidden="true"
           >
-            <Aurora />
+            <Aurora light={activeDesign === "aurora-light"} />
           </div>
         )}
         <nav

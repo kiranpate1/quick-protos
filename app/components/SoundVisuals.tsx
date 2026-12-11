@@ -284,6 +284,7 @@ export function createRippleController(canvas: HTMLCanvasElement) {
     activity +=
       (activityTarget - activity) *
       (1 - Math.exp(-delta * (activityTarget > activity ? 1.5 : 2.5)));
+    const speedMultiplier = simple ? 1.35 : 1;
 
     waves.forEach((wave) => {
       wave.activity += (activity - wave.activity) * (1 - Math.exp(-delta * 2));
@@ -292,7 +293,8 @@ export function createRippleController(canvas: HTMLCanvasElement) {
           wave.intensity * 270 +
           strength * 150 +
           activity * wave.intensity * 120) *
-        wave.mobility;
+        wave.mobility *
+        speedMultiplier;
       wave.speed += (targetSpeed - wave.speed) * (1 - Math.exp(-delta * 3));
       wave.density = 0;
     });
@@ -318,7 +320,7 @@ export function createRippleController(canvas: HTMLCanvasElement) {
 
     waves.forEach((wave) => {
       wave.size += wave.speed * delta;
-      wave.age += delta;
+      wave.age += delta * (simple ? 1.2 : 1);
     });
 
     for (let index = waves.length - 1; index >= 0; index--) {
@@ -328,9 +330,9 @@ export function createRippleController(canvas: HTMLCanvasElement) {
     }
 
     const elapsed = now - lastEmission;
-    const interval = simple ? 700 - strength * 420 : 440 - strength * 360;
+    const interval = simple ? 560 - strength * 336 : 440 - strength * 360;
     const attack =
-      volume - previousVolume > 0.1 && elapsed >= (simple ? 200 : 60);
+      volume - previousVolume > 0.1 && elapsed >= (simple ? 160 : 60);
     previousVolume = volume;
 
     if (volume >= rippleNoiseFloor && (elapsed >= interval || attack)) {
@@ -342,7 +344,8 @@ export function createRippleController(canvas: HTMLCanvasElement) {
         size: 64,
         speed:
           (30 + intensity * 270 + strength * 150 + activity * intensity * 120) *
-          mobility,
+          mobility *
+          speedMultiplier,
         age: 0,
         intensity,
         activity,

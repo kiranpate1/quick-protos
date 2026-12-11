@@ -55,7 +55,7 @@ function createProgram(
   return program;
 }
 
-export default function Aurora() {
+export default function Aurora({ light = false }: { light?: boolean }) {
   const auroraCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -87,6 +87,7 @@ export default function Aurora() {
       uniform vec2 u_resolution;
       uniform float u_time;
       uniform float u_level;
+      uniform float u_light;
       uniform vec4 u_geometry[${AURORA_BAND_COUNT}];
       uniform vec4 u_bands[${AURORA_BAND_COUNT}];
 
@@ -106,7 +107,9 @@ export default function Aurora() {
         float fringe = 0.0;
         float haze = 0.0;
         vec3 color = vec3(0.0);
-        float t = u_time * 0.34;
+        vec3 lightColor = vec3(0.0);
+        float lightWeight = 0.0;
+        float t = u_time * mix(0.34, 0.45, u_light);
         float globalEdgeMask =
           smoothstep(-0.2, 0.03, uv.x) * (1.0 - smoothstep(0.97, 1.2, uv.x));
 
@@ -117,7 +120,7 @@ export default function Aurora() {
           float height = u_bands[i].y;
           float strength = u_bands[i].z;
           float reveal = u_bands[i].w;
-          span *= mix(0.65, 1.0, reveal);
+          span *= mix(0.65, 1.0, reveal) * mix(1.0, 1.4, u_light);
           height *= mix(0.3, 1.0, reveal);
           strength *= 1.0 + 0.35 * smoothstep(0.6, 1.0, u_level);
 
@@ -144,7 +147,7 @@ export default function Aurora() {
           float drift = sin(t * 0.8 + bendPhase * 0.6) * 0.01;
           float flutter = sin(uv.x * 17.0 + t * (2.1 + velocity.x) + bendPhase) *
             sin(uv.x * 5.0 - t * 1.3 + bendPhase * 0.5) *
-            (0.002 + 0.004 * u_level + 0.008 * (1.0 - reveal)) * reveal;
+            (0.002 + 0.004 * u_level + 0.008 * (1.0 - reveal)) * reveal * mix(1.0, 1.3, u_light);
           float edgeY = center.y + undulation;
           edgeY += drift + flutter;
           float dy = uv.y - edgeY;
@@ -208,6 +211,11 @@ export default function Aurora() {
 
           float bodyCore = body * (0.64 + 0.44 * pow(lineA, 2.6));
 
+          float lightLayer = body + pleatOverlay * 0.45 + edgeBand * 0.3 + hazeLayer * 0.3;
+          float colorHeight = smoothstep(0.0, max(height * 1.6, 0.001), max(dy, 0.0));
+          lightColor += mix(vec3(0.412, 0.569, 1.0), vec3(0.329, 0.765, 1.0), colorHeight) * lightLayer;
+          lightWeight += lightLayer;
+
           color += greenBody * body;
           color += greenCore * bodyCore * 0.48;
           color += greenCore * pleatOverlay * 0.68;
@@ -223,7 +231,13 @@ export default function Aurora() {
         color += grain;
 
         float alpha = clamp((curtain * 0.68 + fringe * 0.16 + haze * 0.16) * globalEdgeMask, 0.0, 0.48);
-        gl_FragColor = vec4(color, alpha);
+        if (u_light > 0.5) {
+          float lightAlpha = clamp((curtain * 0.68 + fringe * 0.16 + haze * 0.16) * globalEdgeMask * (0.85 + u_level * 1.2), 0.0, 0.85);
+          vec3 blendedColor = lightColor / max(lightWeight, 0.0001);
+          gl_FragColor = vec4(blendedColor * lightAlpha, lightAlpha);
+        } else {
+          gl_FragColor = vec4(color, alpha);
+        }
       }
     `;
 
@@ -252,6 +266,7 @@ export default function Aurora() {
     const resolutionLocation = gl.getUniformLocation(program, "u_resolution");
     const timeLocation = gl.getUniformLocation(program, "u_time");
     const levelLocation = gl.getUniformLocation(program, "u_level");
+    const lightLocation = gl.getUniformLocation(program, "u_light");
     const geometryLocation = gl.getUniformLocation(program, "u_geometry");
     const bandsLocation = gl.getUniformLocation(program, "u_bands");
 
@@ -362,13 +377,15 @@ export default function Aurora() {
     const render = (timestamp: number) => {
       if (startTime === 0) startTime = timestamp;
 
-      const level = Math.max(
+      const lightMode = screen?.dataset.design === "aurora-light";
+      const inputLevel = Math.max(
         0,
         Math.min(
           1,
           Number(screen?.style.getPropertyValue("--voice-level")) || 0,
         ),
       );
+      const level = Math.min(1, inputLevel * (lightMode ? 1.25 : 1));
       const baseBands = Math.min(
         AURORA_BASE_BAND_COUNT,
         level * 1.7 * AURORA_BASE_BAND_COUNT,
@@ -393,7 +410,9 @@ export default function Aurora() {
         );
         const target = amount * amount * (3 - 2 * amount);
         const rate =
-          target > reveals[index] ? attackRates[index] : releaseRates[index];
+          target > reveals[index]
+            ? attackRates[index]
+            : releaseRates[index] * (lightMode ? 1.7 : 1);
         const previousReveal = reveals[index];
         const wasVisible = previousReveal > 0;
         if (target > previousReveal + 0.00001) {
@@ -409,7 +428,10 @@ export default function Aurora() {
         if (target <= 0.06 && reveals[index] <= 0.06) reveals[index] = 0;
         if (wasVisible && reveals[index] === 0) hiddenBands.push(index);
         const opacity = retracting[index]
-          ? Math.min(1, reveals[index] / Math.max(releaseStarts[index], 0.00001))
+          ? Math.min(
+              1,
+              reveals[index] / Math.max(releaseStarts[index], 0.00001),
+            )
           : 1;
         bands[index * 4 + 2] = strengths[index] * opacity;
         bands[index * 4 + 3] = reveals[index];
@@ -427,8 +449,11 @@ export default function Aurora() {
       const elapsedSeconds = reducedMotion.matches
         ? 0
         : (timestamp - startTime) * 0.001;
+      if (lightMode) gl.disable(gl.BLEND);
+      else gl.enable(gl.BLEND);
       gl.uniform1f(timeLocation, elapsedSeconds);
       gl.uniform1f(levelLocation, level);
+      gl.uniform1f(lightLocation, lightMode ? 1 : 0);
       gl.uniform4fv(bandsLocation, bands);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -456,7 +481,7 @@ export default function Aurora() {
     if (screen)
       levelObserver.observe(screen, {
         attributes: true,
-        attributeFilter: ["style"],
+        attributeFilter: ["style", "data-design"],
       });
 
     return () => {
@@ -470,7 +495,9 @@ export default function Aurora() {
   }, []);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-black">
+    <div
+      className={`relative h-full w-full overflow-hidden ${light ? "bg-white" : "bg-black"}`}
+    >
       <canvas
         ref={auroraCanvasRef}
         className="aurora-canvas absolute inset-[auto_0_0_0] h-1/2 w-full [mask-image:linear-gradient(to_bottom,transparent,#000_30%)]"
