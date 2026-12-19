@@ -65,7 +65,8 @@ export default function Orb({
       );
       const phase = light ? 1 - level : level;
       const paletteStart = light ? Math.max(0, paletteChannels.length - 20) : 0;
-      const position = paletteStart + phase * (paletteChannels.length - 1 - paletteStart);
+      const position =
+        paletteStart + phase * (paletteChannels.length - 1 - paletteStart);
       const skyPhase = position / (paletteChannels.length - 1);
       const lower = Math.floor(position);
       const upper = Math.min(lower + 1, paletteChannels.length - 1);
