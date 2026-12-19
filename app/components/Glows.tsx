@@ -1,4 +1,6 @@
-import gradients from "./gradients";
+import gradientPalettes from "./gradients";
+
+const { gradients } = gradientPalettes;
 
 const offsets = [
   0, 0.356819, 0.509117, 0.645951, 0.702694, 0.754461, 0.794085, 0.825401,

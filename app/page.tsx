@@ -3,12 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import { Glows, updateGlowGradient } from "./components/Glows";
 import Aurora from "./components/Aurora";
+import Liquid from "./components/Liquid";
+import Glass from "./components/Glass";
+import Orb, { Orb2, OrbLight, Orb2Light } from "./components/Orb";
 import { createRippleController, Ripple } from "./components/SoundVisuals";
 
 type ListeningState = "idle" | "starting" | "listening" | "error";
 
 const designs = [
   { id: "glow", label: "Glow", theme: "dark", visual: "glow" },
+  { id: "orb", label: "Orb", theme: "dark", visual: "orb" },
+  { id: "orb-light", label: "Orb light", theme: "light", visual: "orb-light" },
+  { id: "orb-2", label: "Orb 2", theme: "dark", visual: "orb-2" },
+  {
+    id: "orb-2-light",
+    label: "Orb 2 light",
+    theme: "light",
+    visual: "orb-2-light",
+  },
   { id: "ripple", label: "Ripple", theme: "light", visual: "ripple" },
   {
     id: "ripple-simple",
@@ -24,10 +36,16 @@ const designs = [
     theme: "light",
     visual: "aurora",
   },
+  { id: "liquid", label: "Liquid", theme: "light", visual: "liquid" },
+  { id: "glass", label: "Glass", theme: "light", visual: "glass" },
 ] as const;
 
 const visuals = [
   { id: "glow", Component: Glows },
+  { id: "orb", Component: Orb },
+  { id: "orb-light", Component: OrbLight },
+  { id: "orb-2", Component: Orb2 },
+  { id: "orb-2-light", Component: Orb2Light },
   { id: "ripple", Component: Ripple },
 ] as const;
 
@@ -82,7 +100,8 @@ export default function Home() {
         analyser.getFloatTimeDomainData(samples);
         let sum = 0;
         for (const sample of samples) sum += sample * sample;
-        const target = Math.min(1, Math.sqrt(sum / samples.length) * 12);
+        const amplitude = Math.sqrt(sum / samples.length) * 12;
+        const target = Math.min(1, amplitude);
         const design = screenRef.current?.dataset.design;
         const smoothing =
           target > level
@@ -94,6 +113,17 @@ export default function Home() {
               : 0.045;
         level += (target - level) * smoothing;
         screenRef.current?.style.setProperty("--voice-level", level.toFixed(3));
+        if (design === "glass") {
+          const glassAmplitude = amplitude * 0.75;
+          screenRef.current?.style.setProperty(
+            "--glass-input",
+            Math.min(1, glassAmplitude).toFixed(3),
+          );
+          screenRef.current?.style.setProperty(
+            "--glass-boost",
+            Math.min(1, Math.max(0, (glassAmplitude - 1) / 0.8)).toFixed(3),
+          );
+        }
         if (gradientStops) updateGlowGradient(gradientStops, level);
         ripple?.update(
           level,
@@ -115,6 +145,8 @@ export default function Home() {
         stream?.getTracks().forEach((track) => track.stop());
         void context?.close();
         screenRef.current?.style.setProperty("--voice-level", "0");
+        screenRef.current?.style.setProperty("--glass-input", "0");
+        screenRef.current?.style.setProperty("--glass-boost", "0");
       };
       update();
       setStatus("listening");
@@ -140,7 +172,11 @@ export default function Home() {
   const lightRipple =
     activeDesign === "ripple" ||
     activeDesign === "ripple-simple" ||
-    activeDesign === "aurora-light";
+    activeDesign === "aurora-light" ||
+    activeDesign === "orb-light" ||
+    activeDesign === "orb-2-light" ||
+    activeDesign === "liquid" ||
+    activeDesign === "glass";
   const darkRipple = activeDesign === "ripple-dark";
   const listening = status === "listening";
 
@@ -169,6 +205,22 @@ export default function Home() {
             aria-hidden="true"
           >
             <Aurora light={activeDesign === "aurora-light"} />
+          </div>
+        )}
+        {selectedDesign.visual === "liquid" && (
+          <div
+            className="pointer-events-none absolute inset-0"
+            aria-hidden="true"
+          >
+            <Liquid />
+          </div>
+        )}
+        {selectedDesign.visual === "glass" && (
+          <div
+            className="pointer-events-none absolute inset-0"
+            aria-hidden="true"
+          >
+            <Glass />
           </div>
         )}
         <nav
@@ -215,7 +267,15 @@ export default function Home() {
         </nav>
         <button
           className={[
-            "voice-controls absolute top-1/2 left-1/2 z-1 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full",
+            "voice-controls absolute left-1/2 z-1 flex h-16 w-16 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full",
+            activeDesign === "liquid" ||
+            activeDesign === "glass" ||
+            activeDesign === "orb" ||
+            activeDesign === "orb-2" ||
+            activeDesign === "orb-light" ||
+            activeDesign === "orb-2-light"
+              ? "bottom-[max(32px,env(safe-area-inset-bottom))]"
+              : "top-1/2 -translate-y-1/2",
             "focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#7db6aa]",
             lightRipple
               ? `transition-[background-color,color] duration-200 ${listening ? "bg-white text-black" : "bg-[#e2e2e2] text-[#5d5d5d]"}`
