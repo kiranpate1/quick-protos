@@ -1,1 +1,9 @@
 @import "tailwindcss";
+
+:root {
+  --font-geist: "Geist", sans-serif;
+}
+
+.font-geist {
+  font-family: var(--font-geist);
+}

@@ -1,6 +1,7 @@
 import gradientPalettes from "./gradients";
 
 const { gradients } = gradientPalettes;
+export const initialGlowColors = gradients[0];
 
 const offsets = [
   0, 0.356819, 0.509117, 0.645951, 0.702694, 0.754461, 0.794085, 0.825401,
@@ -23,17 +24,20 @@ export function updateGlowGradient(
   const upperIndex = Math.min(lowerIndex + 1, paletteChannels.length - 1);
   const fraction = position - lowerIndex;
 
-  stops.forEach((stop, index) => {
-    const color = paletteChannels[lowerIndex][index].map(
-      (channel, channelIndex) =>
-        Math.round(
-          channel +
-            (paletteChannels[upperIndex][index][channelIndex] - channel) *
-              fraction,
-        ),
+  const colors = paletteChannels[lowerIndex].map((channels, index) => {
+    const color = channels.map((channel, channelIndex) =>
+      Math.round(
+        channel +
+          (paletteChannels[upperIndex][index][channelIndex] - channel) *
+            fraction,
+      ),
     );
-    stop.setAttribute("stop-color", `rgb(${color.join(", ")})`);
+    return `rgb(${color.join(", ")})`;
   });
+  stops.forEach((stop, index) =>
+    stop.setAttribute("stop-color", colors[index]),
+  );
+  return colors;
 }
 
 export function Glows() {
@@ -54,63 +58,67 @@ export function Glows() {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <g clipPath="url(#clip0_693_2485)">
-          <rect
-            opacity="1"
-            x="-237"
-            y="-74"
-            width="868"
-            height="952"
-            fill="url(#paint1_radial_693_2485)"
-          />
-          <rect
-            x="-311"
-            y="-115"
-            width="1016"
-            height="894"
-            fill="url(#paint2_radial_693_2485)"
-          />
-        </g>
-        <defs>
-          <radialGradient
-            id="paint1_radial_693_2485"
-            className="voice-gradient"
-            cx="0"
-            cy="0"
-            r="1"
-            gradientUnits="userSpaceOnUse"
-            gradientTransform="translate(197 402) rotate(90) scale(476 434)"
-          >
-            {gradients[0].map((color, index) => (
-              <stop
-                key={offsets[index]}
-                offset={offsets[index]}
-                stopColor={color}
-              />
-            ))}
-          </radialGradient>
-          <radialGradient
-            id="paint2_radial_693_2485"
-            cx="0"
-            cy="0"
-            r="1"
-            gradientUnits="userSpaceOnUse"
-            gradientTransform="translate(197 -78.3199) rotate(90) scale(857.32 404.85)"
-          >
-            <stop offset="0.537286" stopColor="#000000" />
-            <stop offset="0.701548" stopColor="#000000" stopOpacity="0.67" />
-            <stop
-              offset="0.921089"
-              stopColor="#000000"
-              stopOpacity="0.107732"
-            />
-            <stop offset="1" stopOpacity="0" />
-          </radialGradient>
-          <clipPath id="clip0_693_2485">
-            <rect width="393" height="852" fill="white" />
-          </clipPath>
-        </defs>
+        <GlowSky />
       </svg>
     </div>
+  );
+}
+
+export function GlowSky() {
+  return (
+    <>
+      <g clipPath="url(#clip0_693_2485)">
+        <rect
+          opacity="1"
+          x="-237"
+          y="-74"
+          width="868"
+          height="952"
+          fill="url(#paint1_radial_693_2485)"
+        />
+        <rect
+          x="-311"
+          y="-115"
+          width="1016"
+          height="894"
+          fill="url(#paint2_radial_693_2485)"
+        />
+      </g>
+      <defs>
+        <radialGradient
+          id="paint1_radial_693_2485"
+          className="voice-gradient"
+          cx="0"
+          cy="0"
+          r="1"
+          gradientUnits="userSpaceOnUse"
+          gradientTransform="translate(197 402) rotate(90) scale(476 434)"
+        >
+          {gradients[0].map((color, index) => (
+            <stop
+              key={offsets[index]}
+              offset={offsets[index]}
+              stopColor={color}
+            />
+          ))}
+        </radialGradient>
+        <radialGradient
+          id="paint2_radial_693_2485"
+          cx="0"
+          cy="0"
+          r="1"
+          gradientUnits="userSpaceOnUse"
+          gradientTransform="translate(197 -78.3199) rotate(90) scale(857.32 404.85)"
+        >
+          <stop offset="0.537286" stopColor="#000000" />
+          <stop offset="0.701548" stopColor="#000000" stopOpacity="0.67" />
+          <stop offset="0.921089" stopColor="#000000" stopOpacity="0.107732" />
+          <stop offset="1" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="clip0_693_2485">
+          <rect width="393" height="852" fill="white" />
+        </clipPath>
+      </defs>
+    </>
   );
 }

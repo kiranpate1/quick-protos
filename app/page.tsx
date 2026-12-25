@@ -225,7 +225,7 @@ export default function Home() {
         )}
         <nav
           className={[
-            "design-nav absolute left-6 right-6 z-2j top-[max(24px,env(safe-area-inset-top))] rounded-full border",
+            "design-nav absolute left-6 right-28 z-2j top-[max(24px,env(safe-area-inset-top))] rounded-full border",
             selectedDesign.theme === "light"
               ? "border-[#172e2b]/12 bg-[#f3f4f3] text-[#1b3531] [color-scheme:light]"
               : "border-white/18 bg-[#252527] text-[#f3f3f3]",
@@ -265,6 +265,12 @@ export default function Home() {
             />
           </svg>
         </nav>
+        <a
+          className="absolute right-6 top-[max(24px,env(safe-area-inset-top))] underline"
+          href="/experiment-2"
+        >
+          Experiment
+        </a>
         <button
           className={[
             "voice-controls absolute left-1/2 z-1 flex h-16 w-16 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full",
