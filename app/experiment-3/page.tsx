@@ -538,7 +538,9 @@ export default function Experiment3Page() {
         <div
           className="absolute bottom-[113px] left-1/2 h-11 w-[calc(100%-32px)] bg-white/10 rounded-full overflow-hidden"
           style={{
-            clipPath: checked ? "inset(0 round 22px)" : "inset(0 calc(50% - 60px) round 22px)",
+            clipPath: checked
+              ? "inset(0 round 22px)"
+              : "inset(0 calc(50% - 60px) round 22px)",
             transform: `translate(-50%, ${checked ? "0%" : "120%"})`,
             opacity: checked ? 1 : 0,
             transition: checked
