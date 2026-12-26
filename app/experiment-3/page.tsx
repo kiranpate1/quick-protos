@@ -536,14 +536,14 @@ export default function Experiment3Page() {
         </div>
 
         <div
-          className="absolute bottom-[113px] left-1/2 -translate-x-1/2 h-11 bg-white/10 rounded-full overflow-hidden"
+          className="absolute bottom-[113px] left-1/2 h-11 w-[calc(100%-32px)] bg-white/10 rounded-full overflow-hidden"
           style={{
-            width: checked ? "calc(100% - 32px)" : "120px",
-            transform: `translateY(${checked ? "0%" : "120%"})`,
+            clipPath: checked ? "inset(0 round 22px)" : "inset(0 calc(50% - 60px) round 22px)",
+            transform: `translate(-50%, ${checked ? "0%" : "120%"})`,
             opacity: checked ? 1 : 0,
             transition: checked
-              ? "transform 0.2s 0.3s ease-out, opacity 0.2s 0.3s ease-in-out, filter 0.2s ease-in-out, width 0.2s 0.3s ease-out"
-              : "transform 0.3s 0s ease-in, opacity 0.2s 0s ease-in-out, filter 0.2s ease-in-out, width 0.2s 0s ease-in",
+              ? "transform 0.2s 0.3s ease-out, opacity 0.2s 0.3s ease-in-out, clip-path 0.2s 0.3s ease-out"
+              : "transform 0.3s ease-in, opacity 0.2s ease-in-out, clip-path 0.2s ease-in",
             // filter: checked ? "blur(0px)" : "blur(4px)",
           }}
         >
