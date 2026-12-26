@@ -353,44 +353,16 @@ export default function Page() {
               <path id="voice-screen-path" ref={pathRef} d={phases[0]} />
             </clipPath>
 
-            {/* <filter
-              id="filter0_f_740_3418"
-              x="0"
-              y="0"
-              width="1149"
-              height="1113"
-              filterUnits="userSpaceOnUse"
-              colorInterpolationFilters="sRGB"
-            >
-              <feFlood floodOpacity="0" result="BackgroundImageFix" />
-              <feBlend
-                mode="normal"
-                in="SourceGraphic"
-                in2="BackgroundImageFix"
-                result="shape"
-              />
-              <feGaussianBlur
-                stdDeviation="37.5"
-                result="effect1_foregroundBlur_740_3418"
-              />
-            </filter> */}
             <mask
               id="voice-screen-glow-mask"
               maskUnits="userSpaceOnUse"
+              style={{ maskType: "alpha" }}
               x="0"
               y="0"
               width="393"
               height="852"
             >
-              <g
-                filter="url(#filter0_f_740_3418)"
-                transform="translate(-375 -375)"
-              >
-                <path
-                  d="M978 75C1011.6 75 1028.4 75 1041.24 81.5396C1052.53 87.292 1061.71 96.4708 1067.46 107.761C1074 120.595 1074 137.397 1074 171V942C1074 975.603 1074 992.405 1067.46 1005.24C1061.71 1016.53 1052.53 1025.71 1041.24 1031.46C1028.4 1038 1011.6 1038 978 1038H867C833.397 1038 816.595 1038 803.761 1031.46C792.471 1025.71 783.292 1016.53 777.54 1005.24C771 992.405 771 975.603 771 942V474C771 440.397 771 423.595 764.46 410.761C758.708 399.471 749.529 390.292 738.239 384.54C725.405 378 708.603 378 675 378H474C440.397 378 423.595 378 410.761 384.54C399.471 390.292 390.292 399.471 384.54 410.761C378 423.595 378 440.397 378 474V942C378 975.603 378 992.405 371.46 1005.24C365.708 1016.53 356.529 1025.71 345.239 1031.46C332.405 1038 315.603 1038 282 1038H171C137.397 1038 120.595 1038 107.761 1031.46C96.4708 1025.71 87.292 1016.53 81.5396 1005.24C75 992.405 75 975.603 75 942V171C75 137.397 75 120.595 81.5396 107.761C87.292 96.4708 96.4708 87.292 107.761 81.5396C120.595 75 137.397 75 171 75H978Z"
-                  fill="white"
-                />
-              </g>
+              <image href="/glow.webp" width="393" height="852" />
             </mask>
           </defs>
           <g clipPath="url(#voice-screen-shape)">
@@ -414,12 +386,12 @@ export default function Page() {
                 <GlowSky />
               </g>
             </g>
-            {/* <rect
+            <rect
               width="393"
               height="852"
               fill="var(--glow-color-3)"
               mask="url(#voice-screen-glow-mask)"
-            /> */}
+            />
           </g>
           <use
             ref={outlineRef}
@@ -435,7 +407,7 @@ export default function Page() {
           aria-hidden={checked}
         >
           <h1
-            className="font-geist text-center text-[28px] leading-[120%] transition-[opacity,filter,transform] duration-[1400ms] ease-in-out motion-reduce:transition-none"
+            className="font-geist text-center text-[28px] tracking-[-0.04em] leading-[120%] transition-[opacity,filter,transform] duration-[1400ms] ease-in-out motion-reduce:transition-none"
             style={{
               opacity: checked ? 0 : 1,
               filter: checked ? "blur(10px)" : "blur(0px)",
@@ -458,7 +430,7 @@ export default function Page() {
               <p
                 key={message.id}
                 aria-hidden={!current}
-                className={`voice-dialogue font-geist absolute left-5 right-5 top-1/2 max-w-[270px] text-[28px] leading-[120%] [overflow-wrap:anywhere] transition-[opacity,filter,transform] duration-[1400ms] ease-in-out motion-reduce:transition-none ${current ? "voice-dialogue-current" : "voice-dialogue-previous"}`}
+                className={`voice-dialogue font-geist absolute left-5 right-5 top-1/2 max-w-[270px] text-[28px] leading-[120%] tracking-[-0.04em] [overflow-wrap:anywhere] transition-[opacity,filter,transform] duration-[1400ms] ease-in-out motion-reduce:transition-none ${current ? "voice-dialogue-current" : "voice-dialogue-previous"}`}
                 style={{
                   opacity: current && dialogueVisible ? 1 : 0,
                   filter:
