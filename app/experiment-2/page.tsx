@@ -116,16 +116,13 @@ export default function Page() {
       let speechStartedAt = 0;
       let lastSpeechAt = 0;
       let speechPeak = 0;
+      let lastVisualUpdate = 0;
+      let lastVisualLevel = -1;
 
       function updateSky(level: number) {
         if (stops) {
           const colors = updateGlowGradient(stops, level);
-          colors.forEach((color, index) =>
-            screenRef.current?.style.setProperty(
-              `--glow-color-${index + 1}`,
-              color,
-            ),
-          );
+          screenRef.current?.style.setProperty("--glow-color-3", colors[2]);
         }
         skyArtworkRef.current?.setAttribute(
           "transform",
@@ -139,8 +136,16 @@ export default function Page() {
         for (const sample of samples) sum += sample * sample;
         const target = Math.min(1, Math.sqrt(sum / samples.length) * 12);
         level += (target - level) * (target > level ? 0.18 : 0.045);
-        updateSky(level);
         const now = performance.now();
+        const visualLevel = Math.round(level * 100) / 100;
+        if (
+          now - lastVisualUpdate >= 1000 / 30 &&
+          visualLevel !== lastVisualLevel
+        ) {
+          updateSky(visualLevel);
+          lastVisualUpdate = now;
+          lastVisualLevel = visualLevel;
+        }
         if (now >= dialogueReadyRef.current) {
           const speechThreshold = speechStartedAt
             ? Math.max(0.12, speechPeak * 0.5)
@@ -369,6 +374,24 @@ export default function Page() {
                 result="effect1_foregroundBlur_740_3418"
               />
             </filter>
+            <mask
+              id="voice-screen-glow-mask"
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="393"
+              height="852"
+            >
+              <g
+                filter="url(#filter0_f_740_3418)"
+                transform="translate(-375 -375)"
+              >
+                <path
+                  d="M978 75C1011.6 75 1028.4 75 1041.24 81.5396C1052.53 87.292 1061.71 96.4708 1067.46 107.761C1074 120.595 1074 137.397 1074 171V942C1074 975.603 1074 992.405 1067.46 1005.24C1061.71 1016.53 1052.53 1025.71 1041.24 1031.46C1028.4 1038 1011.6 1038 978 1038H867C833.397 1038 816.595 1038 803.761 1031.46C792.471 1025.71 783.292 1016.53 777.54 1005.24C771 992.405 771 975.603 771 942V474C771 440.397 771 423.595 764.46 410.761C758.708 399.471 749.529 390.292 738.239 384.54C725.405 378 708.603 378 675 378H474C440.397 378 423.595 378 410.761 384.54C399.471 390.292 390.292 399.471 384.54 410.761C378 423.595 378 440.397 378 474V942C378 975.603 378 992.405 371.46 1005.24C365.708 1016.53 356.529 1025.71 345.239 1031.46C332.405 1038 315.603 1038 282 1038H171C137.397 1038 120.595 1038 107.761 1031.46C96.4708 1025.71 87.292 1016.53 81.5396 1005.24C75 992.405 75 975.603 75 942V171C75 137.397 75 120.595 81.5396 107.761C87.292 96.4708 96.4708 87.292 107.761 81.5396C120.595 75 137.397 75 171 75H978Z"
+                  fill="white"
+                />
+              </g>
+            </mask>
           </defs>
           <g clipPath="url(#voice-screen-shape)">
             <rect width="393" height="852" fill="#1C1C1C" />
@@ -391,15 +414,12 @@ export default function Page() {
                 <GlowSky />
               </g>
             </g>
-            <g
-              filter="url(#filter0_f_740_3418)"
-              transform="translate(-375 -375)"
-            >
-              <path
-                d="M978 75C1011.6 75 1028.4 75 1041.24 81.5396C1052.53 87.292 1061.71 96.4708 1067.46 107.761C1074 120.595 1074 137.397 1074 171V942C1074 975.603 1074 992.405 1067.46 1005.24C1061.71 1016.53 1052.53 1025.71 1041.24 1031.46C1028.4 1038 1011.6 1038 978 1038H867C833.397 1038 816.595 1038 803.761 1031.46C792.471 1025.71 783.292 1016.53 777.54 1005.24C771 992.405 771 975.603 771 942V474C771 440.397 771 423.595 764.46 410.761C758.708 399.471 749.529 390.292 738.239 384.54C725.405 378 708.603 378 675 378H474C440.397 378 423.595 378 410.761 384.54C399.471 390.292 390.292 399.471 384.54 410.761C378 423.595 378 440.397 378 474V942C378 975.603 378 992.405 371.46 1005.24C365.708 1016.53 356.529 1025.71 345.239 1031.46C332.405 1038 315.603 1038 282 1038H171C137.397 1038 120.595 1038 107.761 1031.46C96.4708 1025.71 87.292 1016.53 81.5396 1005.24C75 992.405 75 975.603 75 942V171C75 137.397 75 120.595 81.5396 107.761C87.292 96.4708 96.4708 87.292 107.761 81.5396C120.595 75 137.397 75 171 75H978Z"
-                fill="var(--glow-color-3)"
-              />
-            </g>
+            <rect
+              width="393"
+              height="852"
+              fill="var(--glow-color-3)"
+              mask="url(#voice-screen-glow-mask)"
+            />
           </g>
           <use
             ref={outlineRef}
