@@ -353,7 +353,7 @@ export default function Page() {
               <path id="voice-screen-path" ref={pathRef} d={phases[0]} />
             </clipPath>
 
-            <filter
+            {/* <filter
               id="filter0_f_740_3418"
               x="0"
               y="0"
@@ -373,7 +373,7 @@ export default function Page() {
                 stdDeviation="37.5"
                 result="effect1_foregroundBlur_740_3418"
               />
-            </filter>
+            </filter> */}
             <mask
               id="voice-screen-glow-mask"
               maskUnits="userSpaceOnUse"
@@ -414,12 +414,12 @@ export default function Page() {
                 <GlowSky />
               </g>
             </g>
-            <rect
+            {/* <rect
               width="393"
               height="852"
               fill="var(--glow-color-3)"
               mask="url(#voice-screen-glow-mask)"
-            />
+            /> */}
           </g>
           <use
             ref={outlineRef}
