@@ -23,6 +23,15 @@ const morphs = [
   interpolateString(phases[1], phases[2]),
 ];
 
+const followUpPrompts = [
+  "What's been on your mind lately?",
+  "Would you like to tell me more about that?",
+  "What has felt important to you recently?",
+  "Is there anything else you'd like to share?",
+  "What's one thing you'd like to make space for today?",
+  "How has that been for you?",
+];
+
 export default function Page() {
   const screenRef = useRef<HTMLElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
@@ -33,17 +42,38 @@ export default function Page() {
   const frameRef = useRef(0);
   const requestRef = useRef(0);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const dialogueTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dialogueFrameRef = useRef(0);
+  const dialogueReadyRef = useRef(Infinity);
+  const dialogueIdRef = useRef(0);
+  const lastPromptRef = useRef("");
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState("");
+  const [dialogue, setDialogue] = useState<{ id: number; text: string }[]>([]);
+  const [dialogueVisible, setDialogueVisible] = useState(false);
 
   useEffect(
     () => () => {
       requestRef.current += 1;
       cancelAnimationFrame(frameRef.current);
+      cancelAnimationFrame(dialogueFrameRef.current);
+      if (dialogueTimerRef.current) clearTimeout(dialogueTimerRef.current);
       cleanupRef.current?.();
     },
     [],
   );
+
+  function showPrompt(prompt: string) {
+    cancelAnimationFrame(dialogueFrameRef.current);
+    setDialogueVisible(false);
+    const id = ++dialogueIdRef.current;
+    setDialogue((previous) => [...previous.slice(-1), { id, text: prompt }]);
+    dialogueFrameRef.current = requestAnimationFrame(() => {
+      dialogueFrameRef.current = requestAnimationFrame(() => {
+        setDialogueVisible(true);
+      });
+    });
+  }
 
   async function startListening() {
     const request = ++requestRef.current;
@@ -71,6 +101,9 @@ export default function Page() {
       );
       let frame = 0;
       let level = 0;
+      let speechStartedAt = 0;
+      let lastSpeechAt = 0;
+      let speechPeak = 0;
 
       function updateSky(level: number) {
         if (stops) {
@@ -95,6 +128,31 @@ export default function Page() {
         const target = Math.min(1, Math.sqrt(sum / samples.length) * 12);
         level += (target - level) * (target > level ? 0.18 : 0.045);
         updateSky(level);
+        const now = performance.now();
+        if (now >= dialogueReadyRef.current) {
+          const speechThreshold = speechStartedAt
+            ? Math.max(0.12, speechPeak * 0.5)
+            : 0.12;
+          if (target > speechThreshold) {
+            if (!speechStartedAt) speechStartedAt = now;
+            speechPeak = Math.max(speechPeak, target);
+            lastSpeechAt = now;
+          } else if (speechStartedAt && now - lastSpeechAt >= 900) {
+            if (lastSpeechAt - speechStartedAt >= 200) {
+              const choices = followUpPrompts.filter(
+                (prompt) => prompt !== lastPromptRef.current,
+              );
+              const prompt =
+                choices[Math.floor(Math.random() * choices.length)];
+              lastPromptRef.current = prompt;
+              dialogueReadyRef.current = now + 2500;
+              showPrompt(prompt);
+            }
+            speechStartedAt = 0;
+            lastSpeechAt = 0;
+            speechPeak = 0;
+          }
+        }
         frame = requestAnimationFrame(update);
       }
 
@@ -130,7 +188,22 @@ export default function Page() {
     let previousTime = performance.now();
 
     setChecked(checked);
-    if (!checked) stopListening();
+    if (dialogueTimerRef.current) clearTimeout(dialogueTimerRef.current);
+    cancelAnimationFrame(dialogueFrameRef.current);
+    dialogueReadyRef.current = Infinity;
+    setDialogue([]);
+    setDialogueVisible(false);
+    if (checked) {
+      dialogueTimerRef.current = setTimeout(() => {
+        const prompt = "How are you feeling today?";
+        lastPromptRef.current = prompt;
+        dialogueReadyRef.current = performance.now() + 1000;
+        showPrompt(prompt);
+        dialogueTimerRef.current = null;
+      }, 1200);
+    } else {
+      stopListening();
+    }
 
     function startAfterPaint() {
       frameRef.current = requestAnimationFrame(() => {
@@ -301,6 +374,72 @@ export default function Page() {
             opacity="1"
           />
         </svg>
+        <div
+          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+          aria-hidden={checked}
+        >
+          <h1
+            className="font-geist text-center text-[28px] leading-[120%] transition-[opacity,filter,transform] duration-[1400ms] ease-in-out motion-reduce:transition-none"
+            style={{
+              opacity: checked ? 0 : 1,
+              filter: checked ? "blur(10px)" : "blur(0px)",
+              transform: checked ? "translateY(-120px)" : "translateY(0)",
+            }}
+          >
+            Hey again, Rob!
+            <br />
+            Let&apos;s begin.
+          </h1>
+        </div>
+        <div
+          className="pointer-events-none absolute inset-0"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {dialogue.map((message, index) => {
+            const current = index === dialogue.length - 1;
+            return (
+              <p
+                key={message.id}
+                aria-hidden={!current}
+                className={`voice-dialogue font-geist absolute left-5 right-5 top-1/2 max-w-[270px] text-[28px] leading-[120%] [overflow-wrap:anywhere] transition-[opacity,filter,transform] duration-[1400ms] ease-in-out motion-reduce:transition-none ${current ? "voice-dialogue-current" : "voice-dialogue-previous"}`}
+                style={{
+                  opacity: current && dialogueVisible ? 1 : 0,
+                  filter:
+                    current && dialogueVisible ? "blur(0px)" : "blur(10px)",
+                  transitionDelay: current ? "150ms" : "0ms",
+                  transitionDuration: current
+                    ? "450ms, 450ms, 1100ms"
+                    : "1400ms",
+                  transform: current
+                    ? `translateY(${dialogueVisible ? "0" : "40px"})`
+                    : "translateY(calc(-100% - 48px))",
+                }}
+              >
+                <span className="sr-only">{message.text}</span>
+                <span aria-hidden="true">
+                  {Array.from(message.text, (character, characterIndex) => (
+                    <span
+                      key={characterIndex}
+                      className="transition-colors duration-300 ease-linear motion-reduce:transition-none"
+                      style={{
+                        color:
+                          current && !dialogueVisible
+                            ? "rgba(255,255,255,0.1)"
+                            : "white",
+                        transitionDelay: current
+                          ? `${150 + characterIndex * 55}ms`
+                          : "0ms",
+                      }}
+                    >
+                      {character}
+                    </span>
+                  ))}
+                </span>
+              </p>
+            );
+          })}
+        </div>
         {error && (
           <p
             role="alert"
