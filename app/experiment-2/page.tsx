@@ -368,22 +368,24 @@ export default function Page() {
           <g clipPath="url(#voice-screen-shape)">
             <rect width="393" height="852" fill="#1C1C1C" />
             <g
+              className="transform-fill origin-center"
               ref={skyRef}
               opacity="0"
-              transform={`translate(0 ${checked ? "-50" : "0"})`}
+              // transform={`translate(0 ${checked ? "-50" : "0"})`}
               style={{
+                transform: `translateY(${checked ? "-65px" : "0px"})`,
                 willChange: "opacity, transform",
                 transition: checked
-                  ? "transform 0.525s cubic-bezier(.88,0,.75,1)"
-                  : "transform 0.45s ease-in-out",
+                  ? "transform 0.525s cubic-bezier(.88,0,.75,1) 0.2s"
+                  : "transform 0.45s ease-in-out 0s",
               }}
             >
-              <rect width="393" height="852" fill="black" />
+              <rect y="-100" width="393" height="1052" fill="black" />
               <g
                 ref={skyArtworkRef}
                 transform="translate(196.5 773) scale(1.12 0.84) translate(-196.5 -773)"
               >
-                <GlowSky />
+                <GlowSky extendBottom />
               </g>
             </g>
             <rect

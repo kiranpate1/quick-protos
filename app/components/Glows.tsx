@@ -64,7 +64,7 @@ export function Glows() {
   );
 }
 
-export function GlowSky() {
+export function GlowSky({ extendBottom = false }: { extendBottom?: boolean }) {
   return (
     <>
       <g clipPath="url(#clip0_693_2485)">
@@ -73,7 +73,7 @@ export function GlowSky() {
           x="-237"
           y="-74"
           width="868"
-          height="952"
+          height={extendBottom ? "1126" : "952"}
           fill="url(#paint1_radial_693_2485)"
         />
         <rect
@@ -116,7 +116,11 @@ export function GlowSky() {
           <stop offset="1" stopOpacity="0" />
         </radialGradient>
         <clipPath id="clip0_693_2485">
-          <rect width="393" height="852" fill="white" />
+          <rect
+            width="393"
+            height={extendBottom ? "1052" : "852"}
+            fill="white"
+          />
         </clipPath>
       </defs>
     </>
