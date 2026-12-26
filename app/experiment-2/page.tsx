@@ -42,6 +42,7 @@ export default function Page() {
   const frameRef = useRef(0);
   const requestRef = useRef(0);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
   const dialogueTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dialogueFrameRef = useRef(0);
   const dialogueReadyRef = useRef(Infinity);
@@ -59,6 +60,7 @@ export default function Page() {
       cancelAnimationFrame(dialogueFrameRef.current);
       if (dialogueTimerRef.current) clearTimeout(dialogueTimerRef.current);
       cleanupRef.current?.();
+      closeAudioContext();
     },
     [],
   );
@@ -75,11 +77,16 @@ export default function Page() {
     });
   }
 
-  async function startListening() {
+  function closeAudioContext() {
+    const context = audioContextRef.current;
+    audioContextRef.current = null;
+    if (context && context.state !== "closed") void context.close().catch(() => {});
+  }
+
+  async function startListening(context: AudioContext) {
     const request = ++requestRef.current;
     setError("");
     let stream: MediaStream | undefined;
-    let context: AudioContext | undefined;
 
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -88,7 +95,11 @@ export default function Page() {
         return;
       }
 
-      context = new AudioContext();
+      if (context.state === "suspended") await context.resume();
+      if (request !== requestRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const source = context.createMediaStreamSource(stream);
       const analyser = context.createAnalyser();
       analyser.fftSize = 1024;
@@ -160,14 +171,13 @@ export default function Page() {
         cancelAnimationFrame(frame);
         source.disconnect();
         stream?.getTracks().forEach((track) => track.stop());
-        void context?.close();
         updateSky(0);
       };
       update();
     } catch {
       stream?.getTracks().forEach((track) => track.stop());
-      if (context) void context.close();
       if (request === requestRef.current) {
+        closeAudioContext();
         setError(
           "Microphone unavailable. Check your browser permissions and try again.",
         );
@@ -179,10 +189,30 @@ export default function Page() {
     requestRef.current += 1;
     cleanupRef.current?.();
     cleanupRef.current = null;
+    closeAudioContext();
     setError("");
   }
 
   function toggleMorph(checked: boolean) {
+    let context: AudioContext | null = null;
+    if (checked) {
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        setError("Microphone access requires HTTPS. Open this page using a secure connection.");
+        return;
+      }
+      try {
+        const AudioContextConstructor = window.AudioContext ||
+          (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioContextConstructor) throw new Error("Audio unavailable");
+        context = new AudioContextConstructor();
+        audioContextRef.current = context;
+        if (context.state === "suspended") void context.resume().catch(() => {});
+      } catch {
+        closeAudioContext();
+        setError("Audio is unavailable in this browser.");
+        return;
+      }
+    }
     cancelAnimationFrame(frameRef.current);
     const target = checked ? 2 : 0;
     let previousTime = performance.now();
@@ -208,7 +238,7 @@ export default function Page() {
     function startAfterPaint() {
       frameRef.current = requestAnimationFrame(() => {
         frameRef.current = requestAnimationFrame(() => {
-          void startListening();
+          if (context) void startListening(context);
         });
       });
     }
@@ -449,7 +479,7 @@ export default function Page() {
           </p>
         )}
         <div
-          className="absolute bottom-[4.812%] left-1/2 aspect-square w-[19.338%] flex items-center justify-center cursor-pointer rounded-full overflow-hidden"
+          className="absolute z-10 bottom-[4.812%] left-1/2 aspect-square w-[19.338%] flex items-center justify-center cursor-pointer rounded-full overflow-hidden"
           style={{
             transform: `translate(-50%,${checked ? "-75%" : "0%"})`,
             transition: checked
@@ -482,9 +512,10 @@ export default function Page() {
             />
           </svg>
           <input
-            className="absolute inset-0 cursor-pointer appearance-none rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="absolute inset-0 h-full w-full cursor-pointer touch-manipulation appearance-none rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             type="checkbox"
             aria-label="Toggle voice screen"
+            checked={checked}
             onChange={(event) => toggleMorph(event.currentTarget.checked)}
           />
         </div>
