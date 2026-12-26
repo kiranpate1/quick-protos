@@ -299,7 +299,7 @@ export default function Page() {
         <img
           src="/status-bar.png"
           alt="Status Bar"
-          className="absolute inset-[0_0_auto_0] object-cover"
+          className="absolute z-100 inset-[0_0_auto_0] object-cover"
         />
         <div className="absolute z-1 top-[71px] left-3 right-3 flex items-center justify-between">
           <a
