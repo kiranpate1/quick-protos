@@ -296,6 +296,11 @@ export default function Page() {
         style={initialGlowStyle}
         className="voice-screen group relative isolate aspect-[393/852] w-[min(100%,393px,46.12676dvh)] bg-black overflow-hidden [--voice-level:0]"
       >
+        <img
+          src="/status-bar.png"
+          alt="Status Bar"
+          className="absolute inset-[0_0_auto_0] object-cover"
+        />
         <div className="absolute z-1 top-[71px] left-3 right-3 flex items-center justify-between">
           <a
             href="/"
