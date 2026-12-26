@@ -307,6 +307,38 @@ export default function Page() {
             className="w-12 h-12 bg-white/10 flex items-center justify-center rounded-full"
           >
             <svg
+              className="absolute inset-0"
+              width="48"
+              height="48"
+              viewBox="0 0 48 48"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect
+                x="0.5"
+                y="0.5"
+                width="47"
+                height="47"
+                rx="23.5"
+                stroke="url(#paint0_linear_744_4839)"
+                strokeOpacity="0.25"
+              />
+              <defs>
+                <linearGradient
+                  id="paint0_linear_744_4839"
+                  x1="24"
+                  y1="0"
+                  x2="24"
+                  y2="48"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop stopColor="white" />
+                  <stop offset="0.5" stopOpacity="0" />
+                  <stop offset="1" stopColor="white" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <svg
               width="16"
               height="16"
               viewBox="0 0 16 16"

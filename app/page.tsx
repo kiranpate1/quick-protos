@@ -265,12 +265,14 @@ export default function Home() {
             />
           </svg>
         </nav>
-        <a
-          className="absolute right-6 top-[max(24px,env(safe-area-inset-top))] underline"
-          href="/experiment-2"
-        >
-          Experiment
-        </a>
+        <div className="absolute right-6 top-[max(24px,env(safe-area-inset-top))] flex flex-col">
+          <a className="underline" href="/experiment-2">
+            Experiment 2
+          </a>
+          <a className="underline" href="/experiment-3">
+            Experiment 3
+          </a>
+        </div>
         <button
           className={[
             "voice-controls absolute left-1/2 z-1 flex h-16 w-16 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full",
