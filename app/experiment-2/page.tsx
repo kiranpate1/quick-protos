@@ -80,7 +80,8 @@ export default function Page() {
   function closeAudioContext() {
     const context = audioContextRef.current;
     audioContextRef.current = null;
-    if (context && context.state !== "closed") void context.close().catch(() => {});
+    if (context && context.state !== "closed")
+      void context.close().catch(() => {});
   }
 
   async function startListening(context: AudioContext) {
@@ -197,16 +198,21 @@ export default function Page() {
     let context: AudioContext | null = null;
     if (checked) {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-        setError("Microphone access requires HTTPS. Open this page using a secure connection.");
+        setError(
+          "Microphone access requires HTTPS. Open this page using a secure connection.",
+        );
         return;
       }
       try {
-        const AudioContextConstructor = window.AudioContext ||
-          (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        const AudioContextConstructor =
+          window.AudioContext ||
+          (window as Window & { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
         if (!AudioContextConstructor) throw new Error("Audio unavailable");
         context = new AudioContextConstructor();
         audioContextRef.current = context;
-        if (context.state === "suspended") void context.resume().catch(() => {});
+        if (context.state === "suspended")
+          void context.resume().catch(() => {});
       } catch {
         closeAudioContext();
         setError("Audio is unavailable in this browser.");
