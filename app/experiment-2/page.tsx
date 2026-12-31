@@ -1,16 +1,200 @@
 "use client";
 
-import { interpolateString } from "d3-interpolate";
-import { useEffect, useRef, useState } from "react";
+import { interpolateRgb, interpolateString } from "d3-interpolate";
+import { useContext, useEffect, useRef, useState } from "react";
+import { PortalVariant } from "../components/PortalVariant";
 import {
   GlowSky,
   initialGlowColors,
   updateGlowGradient,
 } from "../components/Glows";
+import gradientPalettes from "../components/gradients";
 
 const initialGlowStyle = Object.fromEntries(
   initialGlowColors.map((color, index) => [`--glow-color-${index + 1}`, color]),
 );
+
+const colorSkyOffsets = [
+  0, 0.356819, 0.509117, 0.645951, 0.702694, 0.754461, 0.794085, 0.825401,
+  0.855119, 0.882281, 0.906247, 0.922553, 0.938858, 0.96285, 0.985552, 1,
+];
+const colorSkyBackgrounds = [
+  interpolateRgb("#0027A6", "#5645C3"),
+  interpolateRgb("#5645C3", "#B553B1"),
+];
+const colorSkyPaletteIndices = [1, 10, 17];
+const colorSkyInitial = gradientPalettes.gradients[colorSkyPaletteIndices[0]];
+const colorSkyEdgeStop = 10;
+const sunriseSkyPalettes = [
+  [
+    "#100C28",
+    "#151039",
+    "#191745",
+    "#1B2054",
+    "#20295F",
+    "#28346C",
+    "#303B72",
+    "#353D70",
+    "#3B3D69",
+    "#40405F",
+    "#414055",
+    "#3F3A4B",
+    "#38323F",
+    "#2D2835",
+    "#211A29",
+    "#100A1A",
+  ],
+  [
+    "#170A21",
+    "#1D0D2F",
+    "#24133D",
+    "#292050",
+    "#302A59",
+    "#34315E",
+    "#39325E",
+    "#493958",
+    "#584052",
+    "#694448",
+    "#7A483C",
+    "#864831",
+    "#884329",
+    "#733422",
+    "#4A1B13",
+    "#190907",
+  ],
+  [
+    "#38182B",
+    "#4A2848",
+    "#594467",
+    "#705979",
+    "#826682",
+    "#977882",
+    "#AA8980",
+    "#C49A78",
+    "#D8A76A",
+    "#EAB75B",
+    "#F8B750",
+    "#FEA94A",
+    "#EE8B32",
+    "#C86624",
+    "#79351A",
+    "#291008",
+  ],
+  [
+    "#315675",
+    "#497B8E",
+    "#66969F",
+    "#8DB4AE",
+    "#AAC2B2",
+    "#C9C8AC",
+    "#E0CBA6",
+    "#F3C79C",
+    "#FFC692",
+    "#FFB47C",
+    "#FF9A64",
+    "#FF7F4B",
+    "#F75F35",
+    "#D83A20",
+    "#A21D13",
+    "#470B07",
+  ],
+];
+const sunriseEdgeColors = ["#40365E", "#80504B", "#F8C48C", "#FFE0A6"];
+const sunriseSkyInterpolators = sunriseSkyPalettes
+  .slice(0, -1)
+  .map((palette, index) =>
+    palette.map((color, colorIndex) =>
+      interpolateRgb(color, sunriseSkyPalettes[index + 1][colorIndex]),
+    ),
+  );
+const sunriseEdgeInterpolators = sunriseEdgeColors
+  .slice(0, -1)
+  .map((color, index) => interpolateRgb(color, sunriseEdgeColors[index + 1]));
+const coolSkyPalettes = [
+  [
+    "#001336",
+    "#001A4A",
+    "#00265E",
+    "#003372",
+    "#003D80",
+    "#004489",
+    "#034C90",
+    "#075493",
+    "#0B5993",
+    "#0C5B8E",
+    "#0B5986",
+    "#084D75",
+    "#063E62",
+    "#042D4B",
+    "#021C32",
+    "#000B1E",
+  ],
+  [
+    "#00143C",
+    "#001A4A",
+    "#03245A",
+    "#063173",
+    "#0A3B82",
+    "#10478E",
+    "#145098",
+    "#1B579E",
+    "#31599D",
+    "#514B8F",
+    "#70417D",
+    "#80366D",
+    "#802D5D",
+    "#662247",
+    "#3E102A",
+    "#170619",
+  ],
+  [
+    "#0A2B70",
+    "#0C3684",
+    "#104A9E",
+    "#175EB2",
+    "#2170C0",
+    "#2F80CE",
+    "#4C90D5",
+    "#6FA4DC",
+    "#93AFE0",
+    "#B5B6D7",
+    "#D3B6C4",
+    "#EDB3AC",
+    "#FFAC92",
+    "#F18A72",
+    "#BE4F4F",
+    "#401029",
+  ],
+  [
+    "#165BA0",
+    "#2177BC",
+    "#2F91CD",
+    "#48A6D9",
+    "#60B2DD",
+    "#7CBADE",
+    "#9BC0DF",
+    "#B3C1DC",
+    "#CBC0D4",
+    "#E2BDC7",
+    "#F4B9B4",
+    "#FFB49F",
+    "#FFA386",
+    "#FF826C",
+    "#E94E58",
+    "#8B122C",
+  ],
+];
+const coolEdgeColors = ["#20517D", "#637BB6", "#D3C9E8", "#EAC6AD"];
+const coolSkyInterpolators = coolSkyPalettes
+  .slice(0, -1)
+  .map((palette, index) =>
+    palette.map((color, colorIndex) =>
+      interpolateRgb(color, coolSkyPalettes[index + 1][colorIndex]),
+    ),
+  );
+const coolEdgeInterpolators = coolEdgeColors
+  .slice(0, -1)
+  .map((color, index) => interpolateRgb(color, coolEdgeColors[index + 1]));
 
 const phases = [
   "M196.5 735L197 735C217.424 735.263 233.963 751.64 234.487 772L234.5 772.997C234.5 780.762 232.171 787.983 228.173 794L225.5 797.508C222.018 801.577 217.75 804.865 213 807.175C207.926 809.644 202.302 810.997 196.5 810.997C190.698 810.997 185.074 809.644 180 807.175C175.25 804.865 170.982 801.577 167.5 797.508L164.827 794C160.829 787.983 158.5 780.762 158.5 772.997L158.513 772C159.037 751.64 175.576 735.263 196 735L196.5 735Z",
@@ -22,6 +206,9 @@ const morphs = [
   interpolateString(phases[0], phases[1]),
   interpolateString(phases[1], phases[2]),
 ];
+const phaseBottoms = [810.997, 806, 755];
+const colorSkyHorizon = 753;
+const alternateSkyActiveOffset = 32;
 
 const followUpPrompts = [
   "What's been on your mind lately?",
@@ -33,11 +220,25 @@ const followUpPrompts = [
 ];
 
 export default function Page() {
+  const portalVariant = useContext(PortalVariant);
+  const isSunrise = portalVariant === "sunrise";
+  const isCool = portalVariant === "cool";
+  const activeSkyInitial = isCool
+    ? coolSkyPalettes[0]
+    : isSunrise
+      ? sunriseSkyPalettes[0]
+      : colorSkyInitial;
   const screenRef = useRef<HTMLElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const outlineRef = useRef<SVGUseElement>(null);
   const skyRef = useRef<SVGGElement>(null);
   const skyArtworkRef = useRef<SVGGElement>(null);
+  const colorBackgroundRef = useRef<SVGRectElement>(null);
+  const colorEdgeRef = useRef<SVGRectElement>(null);
+  const colorRadialRef = useRef<SVGGElement>(null);
+  const coolGradientRef = useRef<SVGRectElement>(null);
+  const coolExpansionRef = useRef(0);
+  const coolLevelRef = useRef(0);
   const progressRef = useRef(0);
   const frameRef = useRef(0);
   const requestRef = useRef(0);
@@ -84,6 +285,68 @@ export default function Page() {
       void context.close().catch(() => {});
   }
 
+  function updateCoolGradient(expansion: number, level: number) {
+    const brightLevel = Math.max(0, Math.min(1, (level - 1 / 3) * 1.5));
+    const gradientWidth = 1 + 0.4 * expansion;
+    const gradientHeight = 1 + (0.24 + 0.65 * brightLevel) * expansion;
+    coolGradientRef.current?.setAttribute(
+      "transform",
+      `translate(197 ${colorSkyHorizon}) scale(${gradientWidth} ${gradientHeight}) translate(-197 -${colorSkyHorizon})`,
+    );
+  }
+
+  function updateColorSky(stops: NodeListOf<SVGStopElement>, level: number) {
+    const segmentCount = isCool
+      ? coolSkyInterpolators.length
+      : isSunrise
+        ? sunriseSkyInterpolators.length
+        : colorSkyBackgrounds.length;
+    const position = Math.max(0, Math.min(1, level)) * segmentCount;
+    const segment = Math.min(Math.floor(position), segmentCount - 1);
+    const fraction = position - segment;
+    if (isSunrise || isCool) {
+      if (isCool) {
+        coolLevelRef.current = level;
+        updateCoolGradient(coolExpansionRef.current, level);
+      }
+      const skyInterpolators = isCool
+        ? coolSkyInterpolators
+        : sunriseSkyInterpolators;
+      const edgeInterpolators = isCool
+        ? coolEdgeInterpolators
+        : sunriseEdgeInterpolators;
+      stops.forEach((stop, index) => {
+        stop.setAttribute(
+          "stop-color",
+          skyInterpolators[segment][index](fraction),
+        );
+      });
+      colorBackgroundRef.current?.setAttribute(
+        "fill",
+        skyInterpolators[segment][0](fraction),
+      );
+      colorEdgeRef.current?.setAttribute(
+        "fill",
+        edgeInterpolators[segment](fraction),
+      );
+    } else {
+      const paletteIndex =
+        colorSkyPaletteIndices[segment] +
+        (colorSkyPaletteIndices[segment + 1] -
+          colorSkyPaletteIndices[segment]) *
+          fraction;
+      const colors = updateGlowGradient(
+        stops,
+        paletteIndex / (gradientPalettes.gradients.length - 1),
+      );
+      colorBackgroundRef.current?.setAttribute(
+        "fill",
+        colorSkyBackgrounds[segment](fraction),
+      );
+      colorEdgeRef.current?.setAttribute("fill", colors[colorSkyEdgeStop]);
+    }
+  }
+
   async function startListening(context: AudioContext) {
     const request = ++requestRef.current;
     setError("");
@@ -121,8 +384,12 @@ export default function Page() {
 
       function updateSky(level: number) {
         if (stops) {
-          const colors = updateGlowGradient(stops, level);
-          screenRef.current?.style.setProperty("--glow-color-3", colors[2]);
+          if (portalVariant !== "classic") {
+            updateColorSky(stops, level);
+          } else {
+            const colors = updateGlowGradient(stops, level);
+            screenRef.current?.style.setProperty("--glow-color-3", colors[2]);
+          }
         }
         skyArtworkRef.current?.setAttribute(
           "transform",
@@ -177,7 +444,7 @@ export default function Page() {
         cancelAnimationFrame(frame);
         source.disconnect();
         stream?.getTracks().forEach((track) => track.stop());
-        updateSky(0);
+        if (portalVariant === "classic") updateSky(0);
       };
       update();
     } catch {
@@ -223,6 +490,14 @@ export default function Page() {
         setError("Audio is unavailable in this browser.");
         return;
       }
+      if (portalVariant !== "classic" && progressRef.current === 0) {
+        const stops = skyRef.current?.querySelectorAll<SVGStopElement>(
+          ".voice-gradient stop",
+        );
+        if (stops) {
+          updateColorSky(stops, 0);
+        }
+      }
     }
     cancelAnimationFrame(frameRef.current);
     const target = checked ? 2 : 0;
@@ -259,7 +534,26 @@ export default function Page() {
       const time = progress / 2;
       const eased = 2 * time ** 3 * (time * (time * 6 - 15) + 10);
       const segment = Math.min(Math.floor(eased), 1);
-      pathRef.current.setAttribute("d", morphs[segment](eased - segment));
+      const fraction = eased - segment;
+      pathRef.current.setAttribute("d", morphs[segment](fraction));
+      if (portalVariant !== "classic") {
+        const bottom =
+          phaseBottoms[segment] +
+          (phaseBottoms[segment + 1] - phaseBottoms[segment]) * fraction;
+        const expansion = eased / 2;
+        const activeOffset =
+          isSunrise || isCool ? alternateSkyActiveOffset * expansion : 0;
+        const scaleX = 0.08 + 0.92 * expansion;
+        const scaleY = 0.82 + 0.18 * expansion;
+        colorRadialRef.current?.setAttribute(
+          "transform",
+          `translate(196.5 ${bottom + activeOffset}) scale(${scaleX} ${scaleY}) translate(-196.5 -${colorSkyHorizon})`,
+        );
+        if (isCool) {
+          coolExpansionRef.current = expansion;
+          updateCoolGradient(expansion, coolLevelRef.current);
+        }
+      }
       const skyOpacity = Math.min(1, eased * 3);
       skyRef.current?.setAttribute("opacity", String(skyOpacity));
       outlineRef.current?.setAttribute("opacity", String(1 - skyOpacity));
@@ -293,14 +587,21 @@ export default function Page() {
     <div className="app-shell flex flex-1 items-center justify-center">
       <main
         ref={screenRef}
+        data-portal-variant={portalVariant}
         style={initialGlowStyle}
-        className="voice-screen group relative isolate aspect-[393/852] w-[min(100%,393px,46.12676dvh)] bg-black overflow-hidden [--voice-level:0]"
+        className="voice-screen group relative isolate aspect-[393/852] w-[min(100%,393px,46.12676dvh)] bg-black rounded-[52px] overflow-hidden [--voice-level:0]"
       >
         <img
           src="/status-bar.png"
           alt="Status Bar"
           className="absolute z-100 inset-[0_0_auto_0] object-cover"
         />
+        {portalVariant !== "classic" && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute z-100 left-1/2 top-[1.29%] h-[4.34%] w-[31.8%] -translate-x-1/2 rounded-full bg-black"
+          />
+        )}
         <div className="absolute z-1 top-[71px] left-3 right-3 flex items-center justify-between">
           <a
             href="/"
@@ -410,27 +711,92 @@ export default function Page() {
               opacity="0"
               // transform={`translate(0 ${checked ? "-50" : "0"})`}
               style={{
-                transform: `translateY(${checked ? "-65px" : "0px"})`,
+                transform:
+                  portalVariant !== "classic"
+                    ? undefined
+                    : `translateY(${checked ? "-65px" : "0px"})`,
                 willChange: "opacity, transform",
                 transition: checked
                   ? "transform 0.525s cubic-bezier(.88,0,.75,1) 0.2s"
                   : "transform 0.45s ease-in-out 0s",
               }}
             >
-              <rect y="-100" width="393" height="1052" fill="black" />
-              <g
-                ref={skyArtworkRef}
-                transform="translate(196.5 773) scale(1.12 0.84) translate(-196.5 -773)"
-              >
-                <GlowSky extendBottom />
-              </g>
+              {portalVariant !== "classic" ? (
+                <>
+                  <rect
+                    ref={colorBackgroundRef}
+                    width="393"
+                    height="852"
+                    fill={isSunrise || isCool ? activeSkyInitial[0] : "#0027A6"}
+                  />
+                  <g
+                    ref={colorRadialRef}
+                    transform={`translate(196.5 ${phaseBottoms[0]}) scale(0.08 0.82) translate(-196.5 -${colorSkyHorizon})`}
+                  >
+                    <rect
+                      ref={isCool ? coolGradientRef : undefined}
+                      x="-516"
+                      y="-967"
+                      width="1426"
+                      height="1819"
+                      fill="url(#experiment-4-sky)"
+                      opacity={isSunrise || isCool ? "1" : "0.54"}
+                    />
+                  </g>
+                  <rect
+                    ref={colorEdgeRef}
+                    width="393"
+                    height="852"
+                    fill={
+                      isCool
+                        ? coolEdgeColors[0]
+                        : isSunrise
+                          ? sunriseEdgeColors[0]
+                          : colorSkyInitial[colorSkyEdgeStop]
+                    }
+                    opacity="0.7"
+                    mask="url(#voice-screen-glow-mask)"
+                  />
+                  <defs>
+                    <radialGradient
+                      id="experiment-4-sky"
+                      className="voice-gradient"
+                      cx="0"
+                      cy="0"
+                      r="1"
+                      gradientUnits="userSpaceOnUse"
+                      gradientTransform="translate(197 -74.5) rotate(90) scale(827.5 713)"
+                    >
+                      {activeSkyInitial.map((color, index) => (
+                        <stop
+                          key={colorSkyOffsets[index]}
+                          offset={colorSkyOffsets[index]}
+                          stopColor={color}
+                        />
+                      ))}
+                    </radialGradient>
+                  </defs>
+                </>
+              ) : (
+                <>
+                  <rect y="-100" width="393" height="1052" fill="black" />
+                  <g
+                    ref={skyArtworkRef}
+                    transform="translate(196.5 773) scale(1.12 0.84) translate(-196.5 -773)"
+                  >
+                    <GlowSky extendBottom />
+                  </g>
+                </>
+              )}
             </g>
-            <rect
-              width="393"
-              height="852"
-              fill="var(--glow-color-3)"
-              mask="url(#voice-screen-glow-mask)"
-            />
+            {portalVariant === "classic" && (
+              <rect
+                width="393"
+                height="852"
+                fill="var(--glow-color-3)"
+                mask="url(#voice-screen-glow-mask)"
+              />
+            )}
           </g>
           <use
             ref={outlineRef}

@@ -272,6 +272,15 @@ export default function Home() {
           <a className="underline" href="/experiment-3">
             Experiment 3
           </a>
+          <a className="underline" href="/experiment-4">
+            Experiment 4
+          </a>
+          <a className="underline" href="/experiment-5">
+            Experiment 5
+          </a>
+          <a className="underline" href="/experiment-6">
+            Experiment 6
+          </a>
         </div>
         <button
           className={[
